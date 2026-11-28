@@ -1543,7 +1543,9 @@ kbd {
   font-size: 0.72rem;
 }
 
-.visibility-note button {
+.visibility-note .mock-action {
+  display: inline-flex;
+  align-items: center;
   min-height: 29px;
   padding: 0 9px;
   border: 1px solid var(--line-strong);
@@ -2410,6 +2412,34 @@ footer {
     gap: 19px;
   }
 
+  /* On phones, paint the halos on a viewport-sized layer without changing
+     the stage's layout width or placing any element beyond the viewport. */
+  .app-stage::before {
+    position: absolute;
+    z-index: 0;
+    top: -54px;
+    right: calc(50% - 50vw);
+    bottom: -38px;
+    left: calc(50% - 50vw);
+    background:
+      radial-gradient(
+        circle 140px at calc(100% - 113px) 140px,
+        color-mix(in srgb, var(--accent) 18%, transparent) calc(100% - 1px),
+        transparent 100%
+      ),
+      radial-gradient(
+        circle 95px at 43% calc(100% - 95px),
+        color-mix(in srgb, var(--blocked) 10%, transparent) calc(100% - 1px),
+        transparent 100%
+      );
+    content: "";
+    pointer-events: none;
+  }
+
+  .app-stage .app-halo {
+    display: none;
+  }
+
   .app-window {
     min-height: 474px;
   }
@@ -2527,7 +2557,7 @@ footer {
     grid-template-columns: auto 1fr;
   }
 
-  .visibility-note button {
+  .visibility-note .mock-action {
     grid-column: 2;
     justify-self: start;
   }
