@@ -1,0 +1,7 @@
+{
+  "access_token": "fixture-access-2",
+  "refresh_token": "fixture-refresh-2",
+  "expires_in": 3600,
+  "scope": "read:issue:jira",
+  "token_type": "Bearer"
+}

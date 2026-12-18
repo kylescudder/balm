@@ -52,6 +52,17 @@ cd Site && bun run format:check
 
 There is no Swift linter or formatter configured. Do not invent additional validation commands. Run the package tests for logic changes, the generated-project build for app wiring changes, and the Astro/BFF checks for their respective surfaces.
 
+### Test guards
+
+xcodebuild, `bun test` and Playwright all exit 0 when tests skip themselves or stop being discovered, so CI reads each run's report instead. These three scripts are copied byte-for-byte from the other iOS apps (Deadwax Club, Diald, Moss); change them in every app at once, never fork them here.
+
+- `Scripts/check-test-hygiene.sh <test folder>...` rejects committed focused, skipped, todo, disabled, expected-failure, retried and placeholder tests. CI passes `Balm/BalmCore/Tests`, `Server/tests`, `deploy/receiver` and `Site/e2e`.
+- `Scripts/e2e/verify-xcresult.ts --minimum <n> [--bundle <name>]... <path.xcresult>` checks the BalmCore run in `ios-build.yml`, with one `--bundle` per package test target so an emptied target fails. CI runs the package tests with `xcodebuild test -scheme BalmCore-Package` on the runner's first available iPhone simulator, as the other apps do. Add a `--bundle` there when you add a test target.
+- `Scripts/e2e/verify-test-results.ts --minimum <n> <junit.xml>` checks the BFF's `bun test` JUnit report in `auth-ci.yml` and the site's Playwright report in `e2e.yml`.
+- `Scripts/ci/minimum-tests` holds the floors (`IOS_TESTS`, `BACKEND_TESTS`, `SITE_E2E_TESTS`). Raise a floor in the same pull request that adds tests; lower one only when a pull request removes tests and says why.
+
+Package tests replace only the network (`BalmTestSupport`'s `FakeHTTPServer`, a `URLProtocol` per server) and the Keychain (`InMemoryAuthStorage` behind `StoredAuthStorage`). Do not replace `JiraClient`, `TokenStore`, `AtlassianOAuth` or a view model with a mock. `InboxStore` takes its `UNUserNotificationCenter` as a closure because a test process without an app bundle has none. `Server/tests/fixtures` holds the BFF's exact responses: the BFF tests assert it produces them and the Swift auth tests decode them, so change them only together with both sides.
+
 ## Secrets and configuration
 
 - Native build configuration lives in `Config/Secrets.xcconfig` (git-ignored and copied from `Config/Secrets.xcconfig.example`). `project.yml` attaches it to Debug and Release, and `Balm/Info.plist` exposes `ATLASSIAN_CLIENT_ID` and `BALM_BFF_BASE_URL` to `AppEnvironment`. An xcconfig URL must escape `//` as `/$()/`, for example `https:/$()/example.com`, because unescaped `//` begins a comment.
