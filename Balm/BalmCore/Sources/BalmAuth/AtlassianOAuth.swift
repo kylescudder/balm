@@ -126,7 +126,7 @@ public final class AtlassianOAuth: NSObject, Sendable {
         }
     }
 
-    private func extractCode(from url: URL, expectedState: String) throws -> String {
+    func extractCode(from url: URL, expectedState: String) throws -> String {
         guard let comps = URLComponents(url: url, resolvingAgainstBaseURL: false),
               let items = comps.queryItems else {
             throw AuthError.invalidCallbackURL
@@ -142,7 +142,7 @@ public final class AtlassianOAuth: NSObject, Sendable {
         return code
     }
 
-    private func exchangeCode(_ code: String, verifier: String) async throws -> StoredAuth {
+    func exchangeCode(_ code: String, verifier: String) async throws -> StoredAuth {
         let payload: [String: String] = [
             "code": code,
             "code_verifier": verifier,

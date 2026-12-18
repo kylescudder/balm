@@ -28,9 +28,9 @@ public extension Notification.Name {
     static let balmSessionExpired = Notification.Name("app.balm.sessionExpired")
 }
 
-/// Owns Keychain-backed auth state. Coalesces concurrent refreshes via a single-flight task.
+/// Owns persisted auth state (the Keychain in the app). Coalesces concurrent refreshes via a single-flight task.
 public actor TokenStore: TokenProvider {
-    private let keychain: KeychainStore
+    private let storage: any StoredAuthStorage
     private let refresher: AuthRefresher
     private var cached: StoredAuth?
     private var inflightRefresh: Task<StoredAuth, Error>?
@@ -38,26 +38,26 @@ public actor TokenStore: TokenProvider {
     /// repeatedly before the sign-out lands. Reset on save/sign-out.
     private var announcedSessionExpiry = false
 
-    public init(keychain: KeychainStore, refresher: AuthRefresher) {
-        self.keychain = keychain
+    public init(storage: any StoredAuthStorage, refresher: AuthRefresher) {
+        self.storage = storage
         self.refresher = refresher
     }
 
     public func loadCurrent() async throws -> StoredAuth? {
         if let cached { return cached }
-        let stored: StoredAuth? = try keychain.load(StoredAuth.self)
+        let stored = try storage.loadStoredAuth()
         cached = stored
         return stored
     }
 
     public func save(_ auth: StoredAuth) async throws {
-        try keychain.save(auth)
+        try storage.saveStoredAuth(auth)
         cached = auth
         announcedSessionExpiry = false
     }
 
     public func signOut() async throws {
-        try keychain.delete()
+        try storage.deleteStoredAuth()
         cached = nil
         inflightRefresh?.cancel()
         inflightRefresh = nil
@@ -94,7 +94,7 @@ public actor TokenStore: TokenProvider {
         if let inflightRefresh {
             return try await inflightRefresh.value
         }
-        let task = Task { [refresher, keychain] in
+        let task = Task { [refresher, storage] in
             let response = try await refresher.refresh(refreshToken: current.refreshToken)
             guard !response.accessToken.isEmpty else {
                 throw AuthError.missingTokenInResponse
@@ -108,7 +108,7 @@ public actor TokenStore: TokenProvider {
                 siteURL: current.siteURL,
                 scopes: response.scope?.split(separator: " ").map(String.init) ?? current.scopes
             )
-            try keychain.save(next)
+            try storage.saveStoredAuth(next)
             return next
         }
         inflightRefresh = task

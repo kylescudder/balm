@@ -55,11 +55,15 @@ public final class IssueDetailViewModel {
         reload()
     }
 
-    public func reload() {
+    /// Starts a fresh load. The returned task lets a caller wait for it.
+    @discardableResult
+    public func reload() -> Task<Void, Never> {
         loadTask?.cancel()
-        loadTask = Task { [weak self] in
+        let task = Task { [weak self] () -> Void in
             await self?.performLoad()
         }
+        loadTask = task
+        return task
     }
 
     private func performLoad() async {

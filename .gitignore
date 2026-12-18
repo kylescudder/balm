@@ -60,3 +60,6 @@ state/
 deploy-spool/
 backups/
 __pycache__/
+
+# Test reports
+Server/test-results/
