@@ -57,7 +57,7 @@ There is no Swift linter or formatter configured. Do not invent additional valid
 xcodebuild, `bun test` and Playwright all exit 0 when tests skip themselves or stop being discovered, so CI reads each run's report instead. These three scripts are copied byte-for-byte from the other iOS apps (Deadwax Club, Diald, Moss); change them in every app at once, never fork them here.
 
 - `Scripts/check-test-hygiene.sh <test folder>...` rejects committed focused, skipped, todo, disabled, expected-failure, retried and placeholder tests. CI passes `Balm/BalmCore/Tests`, `Server/tests`, `deploy/receiver` and `Site/e2e`.
-- `Scripts/e2e/verify-xcresult.ts --minimum <n> <path.xcresult>` checks the BalmCore run in `ios-build.yml`. CI runs the package tests with `xcodebuild test -scheme BalmCore-Package` on a simulator created for the run and deleted after it.
+- `Scripts/e2e/verify-xcresult.ts --minimum <n> [--bundle <name>]... <path.xcresult>` checks the BalmCore run in `ios-build.yml`, with one `--bundle` per package test target so an emptied target fails. CI runs the package tests with `xcodebuild test -scheme BalmCore-Package` on the runner's first available iPhone simulator, as the other apps do. Add a `--bundle` there when you add a test target.
 - `Scripts/e2e/verify-test-results.ts --minimum <n> <junit.xml>` checks the BFF's `bun test` JUnit report in `auth-ci.yml` and the site's Playwright report in `e2e.yml`.
 - `Scripts/ci/minimum-tests` holds the floors (`IOS_TESTS`, `BACKEND_TESTS`, `SITE_E2E_TESTS`). Raise a floor in the same pull request that adds tests; lower one only when a pull request removes tests and says why.
 

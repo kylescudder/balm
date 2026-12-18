@@ -84,19 +84,15 @@ jobs:
       - name: Check test hygiene
         run: sh Scripts/check-test-hygiene.sh Balm/BalmCore/Tests
 
-      - name: Create a simulator for this run
-        run: |
-          udid=$(xcrun simctl create "Balm CI ${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" com.apple.CoreSimulator.SimDeviceType.iPhone-17)
-          echo "SIMULATOR_UDID=$udid" >> "$GITHUB_ENV"
-
-      - name: Run BalmCore tests on the simulator
+      - name: Run BalmCore tests on a simulator
         working-directory: Balm/BalmCore
         run: |
           set -o pipefail
           mkdir -p "$RESULTS"
+          simulator_id="$(xcrun simctl list devices available | awk -F '[()]' '/iPhone/{print $2; exit}')"
           xcodebuild test \
             -scheme BalmCore-Package \
-            -destination "platform=iOS Simulator,id=$SIMULATOR_UDID" \
+            -destination "platform=iOS Simulator,id=$simulator_id" \
             -derivedDataPath "$RUNNER_TEMP/balmcore-derived-data" \
             -resultBundlePath "$RESULTS/BalmCore.xcresult" \
             2>&1 | tee "$RESULTS/xcodebuild.log"
@@ -108,7 +104,12 @@ jobs:
         run: |
           set -eu
           . Scripts/ci/minimum-tests
-          bun Scripts/e2e/verify-xcresult.ts --minimum "$IOS_TESTS" "$RESULTS/BalmCore.xcresult"
+          # One --bundle per package test target, so a target that drops to zero
+          # tests fails even while the others keep the total above the floor.
+          bun Scripts/e2e/verify-xcresult.ts --minimum "$IOS_TESTS" \
+            --bundle BalmADFTests --bundle BalmAPITests --bundle BalmAuthTests \
+            --bundle BalmFeaturesTests --bundle BalmModelsTests \
+            "$RESULTS/BalmCore.xcresult"
 
       - name: Save test results
         if: always()
@@ -117,11 +118,3 @@ jobs:
           name: balmcore-tests
           retention-days: 7
           path: artifacts/balmcore-tests/
-
-      - name: Delete the simulator
-        if: always()
-        run: |
-          if [ -n "${SIMULATOR_UDID:-}" ]; then
-            xcrun simctl shutdown "$SIMULATOR_UDID" || true
-            xcrun simctl delete "$SIMULATOR_UDID"
-          fi

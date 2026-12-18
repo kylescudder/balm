@@ -63,7 +63,7 @@ xcodebuild test -scheme BalmCore-Package \
   -destination 'platform=iOS Simulator,name=iPhone 17' \
   -resultBundlePath ../../build/BalmCore.xcresult
 cd ../..
-bun Scripts/e2e/verify-xcresult.ts --minimum 228 build/BalmCore.xcresult
+bun Scripts/e2e/verify-xcresult.ts --minimum 228 --bundle BalmAuthTests build/BalmCore.xcresult
 ```
 
 The tests replace only the network (`Tests/BalmTestSupport`) and the Keychain (in-memory storage). The real `TokenStore`, `AtlassianOAuth`, `JiraClient` and view models run unchanged. The BFF's response fixtures in `Server/tests/fixtures` are decoded by the Swift auth tests too, so a change to the BFF's response shape fails on both sides.
