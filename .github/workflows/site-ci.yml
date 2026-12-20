@@ -1,4 +1,4 @@
-name: Marketing CI
+name: CI (site)
 on:
   pull_request:
     branches: [main]
@@ -11,6 +11,7 @@ permissions:
   contents: read
 jobs:
   check:
+    name: Check (site)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:

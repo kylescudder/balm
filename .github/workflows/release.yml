@@ -1,4 +1,4 @@
-name: Release
+name: Release (macOS)
 
 # Build the macOS app and publish a GitHub Release whenever a vX.Y.Z tag is pushed.
 on:

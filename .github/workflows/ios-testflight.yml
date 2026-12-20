@@ -1,4 +1,4 @@
-name: iOS · TestFlight
+name: Release (iOS)
 
 # Builds the iOS app, archives it, and uploads to TestFlight via
 # App Store Connect API. Required signing and API-key secret names are
