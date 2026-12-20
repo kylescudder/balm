@@ -15,12 +15,12 @@ There are no vendored engine files, lock files or sync PRs. Do not install an
 app-specific LaunchAgent. Apply future engine changes once through the central service.
 
 
-Every push to `main` runs **Deploy auth**, including changes outside `Server/`.
+Every push to `main` runs **Deploy (auth)**, including changes outside `Server/`.
 CI tests and typechecks the BFF, tests the webhook and deployer, builds native
 AMD64/ARM64 images, publishes `ghcr.io/kylescudder/balm-auth`, and attests the
 immutable manifest. A signed webhook asks the host to deploy it. The workflow
 succeeds only when public `/health` reports that exact commit.
-The existing tagged macOS Release and iOS/TestFlight workflows are independent.
+The existing tagged macOS release (`Release (macOS)`) and TestFlight (`Release (iOS)`) workflows are independent.
 
 ## Host and public URLs
 
@@ -122,7 +122,7 @@ Enable the application's 401 response for Service Auth policies.
 
 During installation, keep `DEPLOY_ENABLED=false` until the policy and secrets
 exist and unauthenticated requests no longer reach the receiver. Merge the
-Access-aware workflow, re-enable requests, and run Deploy auth on main to
+Access-aware workflow, re-enable requests, and run Deploy (auth) on main to
 verify the complete path. Do not mark Access accepted until that deployment's
 protection checks and public revision check pass. Rotate/renew the Access token
 before expiry, updating both GitHub secrets together.
