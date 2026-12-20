@@ -52,11 +52,22 @@ cd Site && bun run format:check
 
 There is no Swift linter or formatter configured. Do not invent additional validation commands. Run the package tests for logic changes, the generated-project build for app wiring changes, and the Astro/BFF checks for their respective surfaces.
 
+### Test guards
+
+xcodebuild, `bun test` and Playwright all exit 0 when tests skip themselves or stop being discovered, so CI reads each run's report instead. These three scripts are copied byte-for-byte from the other iOS apps (Deadwax Club, Diald, Moss); change them in every app at once, never fork them here.
+
+- `Scripts/check-test-hygiene.sh <test folder>...` rejects committed focused, skipped, todo, disabled, expected-failure, retried and placeholder tests. CI passes `Balm/BalmCore/Tests`, `Server/tests`, `deploy/receiver` and `Site/e2e`.
+- `Scripts/e2e/verify-xcresult.ts --minimum <n> [--bundle <name>]... <path.xcresult>` checks the BalmCore run in `ios-build.yml`, with one `--bundle` per package test target so an emptied target fails. CI runs the package tests with `xcodebuild test -scheme BalmCore-Package` on the runner's first available iPhone simulator, as the other apps do. Add a `--bundle` there when you add a test target.
+- `Scripts/e2e/verify-test-results.ts --minimum <n> <junit.xml>` checks the BFF's `bun test` JUnit report in `auth-ci.yml` and the site's Playwright report in `e2e.yml`.
+- `Scripts/ci/minimum-tests` holds the floors (`IOS_TESTS`, `BACKEND_TESTS`, `SITE_E2E_TESTS`). Raise a floor in the same pull request that adds tests; lower one only when a pull request removes tests and says why.
+
+Package tests replace only the network (`BalmTestSupport`'s `FakeHTTPServer`, a `URLProtocol` per server) and the Keychain (`InMemoryAuthStorage` behind `StoredAuthStorage`). Do not replace `JiraClient`, `TokenStore`, `AtlassianOAuth` or a view model with a mock. `InboxStore` takes its `UNUserNotificationCenter` as a closure because a test process without an app bundle has none. `Server/tests/fixtures` holds the BFF's exact responses: the BFF tests assert it produces them and the Swift auth tests decode them, so change them only together with both sides.
+
 ## Secrets and configuration
 
 - Native build configuration lives in `Config/Secrets.xcconfig` (git-ignored and copied from `Config/Secrets.xcconfig.example`). `project.yml` attaches it to Debug and Release, and `Balm/Info.plist` exposes `ATLASSIAN_CLIENT_ID` and `BALM_BFF_BASE_URL` to `AppEnvironment`. An xcconfig URL must escape `//` as `/$()/`, for example `https:/$()/example.com`, because unescaped `//` begins a comment.
 - The Atlassian client ID and BFF URL are embedded in the app and are not confidential. The Atlassian client secret is confidential and belongs only in `Server/.env.local` or the deployed BFF environment. Never add the client secret to the xcconfig, plist, Swift source, site, tests, or logs.
-- The BFF loads `ATLASSIAN_CLIENT_ID`, `ATLASSIAN_CLIENT_SECRET`, and optional `PORT` from its environment. It exists because Atlassian's token exchange and refresh require the client secret even when the native client uses PKCE.
+- The BFF loads `ATLASSIAN_CLIENT_ID`, `ATLASSIAN_CLIENT_SECRET`, optional `PORT`, and build-time `BALM_AUTH_REVISION` from its environment. It exists because Atlassian's token exchange and refresh require the client secret even when the native client uses PKCE.
 - TestFlight signing material and App Store Connect credentials are GitHub Actions secrets. `IOS_SECRETS_XCCONFIG` can supply the production native config; pull-request builds use the committed example.
 
 ## Architecture
@@ -108,9 +119,9 @@ There is no Swift linter or formatter configured. Do not invent additional valid
 
 ### BFF and marketing site
 
-- `Server/` is a Bun/Hono service with only native token exchange, token refresh, and health endpoints. It must keep the Atlassian client secret server-side. CORS is currently broad; treat any expansion beyond token brokering as a security-sensitive server change.
+- `Server/` is a Bun/Hono service with only native token exchange, token refresh, and health endpoints. Every push to `main` runs `.github/workflows/deploy-auth.yml`; see `deploy/README.md` for the host image deployment and rollback contract. Its committed `Server/bun.lock` must be kept current. It must keep the Atlassian client secret server-side. CORS is currently broad; treat any expansion beyond token brokering as a security-sensitive server change.
 - `Site/` is a static Astro site. `BaseLayout` owns global structure, document metadata, header, and footer; privacy, terms, and support are product behavior contracts and must track changes to authentication, data handling, analytics, notifications, and support contact behavior.
-- Netlify builds with base `Site`, command `bun run build`, and publish directory `Site/dist`. Its ignore rule skips deploys when neither the site nor `netlify.toml` changed.
+- The static marketing site deploys to `getbalm.app` through `.github/workflows/deploy-site.yml`; see `Site/README.md`. Both auth and marketing deploy through separate Cloudflare Access-protected webhooks under `getbalm.app`.
 - Runtime artwork belongs with its consumer: native assets in `Balm/Assets.xcassets`, web assets in `Site/public/assets`. There is no separate top-level branding source directory.
 
 ## Strict concurrency
@@ -130,4 +141,4 @@ The app folder is `Balm/`, the nested package is `Balm/BalmCore/`, the marketing
 
 ## What not to commit
 
-Do not commit `Config/Secrets.xcconfig`, local `Server/.env*` files other than the example template, `Balm.xcodeproj/`, `build/`, `DerivedData/`, `.build/`, `.swiftpm/`, `Package.resolved`, `node_modules/`, `Site/.astro/`, `Site/dist/`, `.netlify/`, signing certificates, provisioning profiles, or App Store Connect keys. These are git-ignored where applicable; do not add overrides.
+Do not commit `Config/Secrets.xcconfig`, local `Server/.env*` files other than the example template, `Balm.xcodeproj/`, `build/`, `DerivedData/`, `.build/`, `.swiftpm/`, `Package.resolved`, `node_modules/`, `Site/.astro/`, `Site/dist/`, signing certificates, provisioning profiles, or App Store Connect keys. These are git-ignored where applicable; do not add overrides.

@@ -1,4 +1,4 @@
-name: Release
+name: Release (macOS)
 
 # Build the macOS app and publish a GitHub Release whenever a vX.Y.Z tag is pushed.
 on:
@@ -22,7 +22,7 @@ jobs:
       # the cask on release. Stored as the HOMEBREW_TAP_SSH_KEY repo secret.
       HOMEBREW_TAP_SSH_KEY: ${{ secrets.HOMEBREW_TAP_SSH_KEY }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Select Xcode
         run: sudo xcode-select -s /Applications/Xcode_16.app || sudo xcode-select -s /Applications/Xcode.app
@@ -46,6 +46,8 @@ jobs:
           else
             cp Config/Secrets.xcconfig.example Config/Secrets.xcconfig
           fi
+          # Override legacy URLs in the saved config, matching TestFlight builds.
+          printf '\nBALM_BFF_BASE_URL = https:/$()/auth.getbalm.app\n' >> Config/Secrets.xcconfig
 
       - name: Generate project
         run: xcodegen generate
@@ -65,6 +67,11 @@ jobs:
             MARKETING_VERSION="${{ steps.ver.outputs.version }}" \
             CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
             build
+
+      - name: Verify packaged auth endpoint
+        run: |
+          PLIST="build/dd/Build/Products/Release/Balm.app/Contents/Info.plist"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :BALM_BFF_BASE_URL' "$PLIST")" = "https://auth.getbalm.app"
 
       - name: Package
         id: pkg

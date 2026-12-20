@@ -89,8 +89,19 @@ public final class InboxStore {
     private static let maxSyncPages = 5
     private static let pushReadStateDebounce = 3.0
 
-    public init(api: JiraClient, isOnline: @escaping () -> Bool = { true }, toaster: Toaster? = nil) {
+    /// The system notification centre, or nil where there is none (a test
+    /// process without an app bundle, where `UNUserNotificationCenter.current()`
+    /// raises).
+    private let notificationCenter: @MainActor () -> UNUserNotificationCenter?
+
+    public init(
+        api: JiraClient,
+        isOnline: @escaping () -> Bool = { true },
+        toaster: Toaster? = nil,
+        notificationCenter: @escaping @MainActor () -> UNUserNotificationCenter? = { UNUserNotificationCenter.current() }
+    ) {
         self.api = api
+        self.notificationCenter = notificationCenter
         self.isOnline = isOnline
         self.toaster = toaster
         self.items = Self.loadItems()
@@ -164,10 +175,11 @@ public final class InboxStore {
         // Previously delivered banners (issue keys, summaries, commenter
         // names from the old account) must not linger in the system
         // Notification Center past sign-out/account-switch.
-        let center = UNUserNotificationCenter.current()
-        center.removeAllDeliveredNotifications()
-        center.removeAllPendingNotificationRequests()
-        Task { try? await center.setBadgeCount(0) }
+        if let center = notificationCenter() {
+            center.removeAllDeliveredNotifications()
+            center.removeAllPendingNotificationRequests()
+            Task { try? await center.setBadgeCount(0) }
+        }
     }
 
     // MARK: - Poll loop
@@ -503,8 +515,7 @@ public final class InboxStore {
     /// notification when a sync brings in a flood (>5) so the user isn't
     /// spammed with a burst of banners.
     private func postSystemNotifications(for newItems: [BalmNotification]) async {
-        guard systemNotificationsEnabled else { return }
-        let center = UNUserNotificationCenter.current()
+        guard systemNotificationsEnabled, let center = notificationCenter() else { return }
         guard await Self.systemNotificationsAreAuthorized(center: center) else { return }
 
         if newItems.count > 5 {
@@ -530,9 +541,10 @@ public final class InboxStore {
     /// leaving it lying — a subsequent poll otherwise no-ops forever with the
     /// toggle still reading "on".
     private func requestNotificationAuthorizationIfNeeded() {
+        let center = notificationCenter()
         Task { [weak self] in
             guard let self else { return }
-            let granted = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])) ?? false
+            let granted = (try? await center?.requestAuthorization(options: [.alert, .sound, .badge])) ?? false
             guard !granted else {
                 self.updateAppBadge()
                 return
@@ -576,8 +588,9 @@ public final class InboxStore {
     /// authorization makes the call fail silently, which is fine.
     private func updateAppBadge() {
         let count = systemNotificationsEnabled ? unreadCount : 0
+        guard let center = notificationCenter() else { return }
         Task {
-            try? await UNUserNotificationCenter.current().setBadgeCount(count)
+            try? await center.setBadgeCount(count)
         }
     }
 
