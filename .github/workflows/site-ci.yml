@@ -39,7 +39,7 @@ jobs:
           done
           headers=$(docker exec balm-site-ci wget -S -O /dev/null http://127.0.0.1:8080/healthz 2>&1)
           echo "$headers" | grep -qi "X-Balm-Site-Revision: $GITHUB_SHA"
-          docker exec balm-site-ci wget -qO- http://127.0.0.1:8080/ | grep -q 'keyboard-driven Jira client'
+          docker exec balm-site-ci wget -qO- http://127.0.0.1:8080/ | grep -q 'Jira, with room to think'
           docker exec balm-site-ci wget -qO- http://127.0.0.1:8080/privacy/ | grep -q auth.getbalm.app
           for path in /terms/ /support/; do
             docker exec balm-site-ci wget -qO /dev/null "http://127.0.0.1:8080$path"
