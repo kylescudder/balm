@@ -154,7 +154,7 @@ public extension AppEnvironment {
         )
         let oauth = AtlassianOAuth(config: config)
         let keychain = KeychainStore.live
-        let tokenStore = TokenStore(keychain: keychain, refresher: oauth)
+        let tokenStore = TokenStore(storage: keychain, refresher: oauth)
         let api = JiraClient(tokens: tokenStore)
         let networkMonitor = NetworkMonitor()
         let toaster = Toaster()

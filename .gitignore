@@ -39,9 +39,6 @@ Config/Secrets.xcconfig
 .env.local
 .env.*.local
 
-## Netlify
-.netlify/
-
 ## Local tooling
 .claude/settings.local.json
 
@@ -55,3 +52,14 @@ jira-clone-ref/
 
 ## Release artifacts
 dist/
+
+# Host deployment state and private configuration
+.env.deploy-hook
+secrets/
+state/
+deploy-spool/
+backups/
+__pycache__/
+
+# Test reports
+Server/test-results/

@@ -1,4 +1,4 @@
-name: iOS · TestFlight
+name: Release (iOS)
 
 # Builds the iOS app, archives it, and uploads to TestFlight via
 # App Store Connect API. Required signing and API-key secret names are
@@ -42,7 +42,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Show Xcode version
         run: xcodebuild -version
@@ -62,6 +62,9 @@ jobs:
           else
             cp Config/Secrets.xcconfig.example Config/Secrets.xcconfig
           fi
+          # Keep the production endpoint current even when the private config
+          # still contains an older hostname. The last xcconfig assignment wins.
+          printf '\nBALM_BFF_BASE_URL = https:/$()/auth.getbalm.app\n' >> Config/Secrets.xcconfig
 
       - name: Write App Store Connect API key
         env:
@@ -166,7 +169,7 @@ jobs:
 
       - name: Upload archive as artifact (on failure)
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Balm-failed-archive
           path: ${{ env.ARCHIVE_PATH }}

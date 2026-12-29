@@ -22,7 +22,7 @@ brew tap kylescudder/tap
 brew install --cask balm
 ```
 
-> **A note on signing:** Balm is currently signed ad-hoc (not notarised with an Apple Developer ID). The cask strips the Gatekeeper quarantine flag on install (via a `postflight` step) so the app launches normally. Once a Developer ID + notarisation pipeline is in place this won't be necessary.
+> **A note on signing:** Balm is currently signed ad-hoc (not notarised with an Apple Developer ID). The cask strips the Gatekeeper quarantine flag on install (via a `postflight_steps` step) so the app launches normally. Once a Developer ID + notarisation pipeline is in place this won't be necessary.
 
 To update:
 
@@ -55,6 +55,19 @@ swift build --package-path Balm/BalmCore
 swift test --package-path Balm/BalmCore
 ```
 
+CI runs the same tests on an iOS simulator and checks the result bundle, so a run that skips tests or silently loses them fails. To reproduce that locally:
+
+```sh
+cd Balm/BalmCore
+xcodebuild test -scheme BalmCore-Package \
+  -destination 'platform=iOS Simulator,name=iPhone 17' \
+  -resultBundlePath ../../build/BalmCore.xcresult
+cd ../..
+bun Scripts/e2e/verify-xcresult.ts --minimum 228 --bundle BalmAuthTests build/BalmCore.xcresult
+```
+
+The tests replace only the network (`Tests/BalmTestSupport`) and the Keychain (in-memory storage). The real `TokenStore`, `AtlassianOAuth`, `JiraClient` and view models run unchanged. The BFF's response fixtures in `Server/tests/fixtures` are decoded by the Swift auth tests too, so a change to the BFF's response shape fails on both sides.
+
 ### Auth backend (BFF)
 
 OAuth token exchange requires a small backend (Atlassian's `/oauth/token` needs the client secret, which must never ship in the app). It lives in `Server/` and runs on [Bun](https://bun.sh):
@@ -74,4 +87,12 @@ Tagged releases (`vX.Y.Z`) are built by CI (`.github/workflows/release.yml`) and
 
 ## License
 
-Copyright © 2026 Kyle Scudder. All rights reserved.
+Licensed under the [MIT License](LICENSE).
+
+Copyright © 2026 Kyle Scudder.
+
+### Automatic auth deployment
+
+Every push to `main` tests and publishes the auth backend, then deploys its
+verified image to the host and checks the live revision. The marketing site also deploys on main through its own Access-protected pipeline
+(see [marketing deployment](Site/README.md#deployment)). Native app releases remain separate. See [host deployment and rollback](deploy/README.md).

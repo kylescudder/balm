@@ -87,7 +87,14 @@ public final class AtlassianOAuth: NSObject, Sendable {
                     callbackURLScheme: scheme,
                     completionHandler: completion(contextProvider)
                 )
+                #if os(macOS)
+                // Avoid Safari's shared-session consent handoff, which can stall
+                // before a browser window opens. A private session still uses
+                // the system callback, PKCE, and state validation below.
+                session.prefersEphemeralWebBrowserSession = true
+                #else
                 session.prefersEphemeralWebBrowserSession = false
+                #endif
                 session.presentationContextProvider = contextProvider
                 if !session.start() {
                     continuation.resume(throwing: AuthError.invalidCallbackURL)
@@ -119,7 +126,7 @@ public final class AtlassianOAuth: NSObject, Sendable {
         }
     }
 
-    private func extractCode(from url: URL, expectedState: String) throws -> String {
+    func extractCode(from url: URL, expectedState: String) throws -> String {
         guard let comps = URLComponents(url: url, resolvingAgainstBaseURL: false),
               let items = comps.queryItems else {
             throw AuthError.invalidCallbackURL
@@ -135,7 +142,7 @@ public final class AtlassianOAuth: NSObject, Sendable {
         return code
     }
 
-    private func exchangeCode(_ code: String, verifier: String) async throws -> StoredAuth {
+    func exchangeCode(_ code: String, verifier: String) async throws -> StoredAuth {
         let payload: [String: String] = [
             "code": code,
             "code_verifier": verifier,

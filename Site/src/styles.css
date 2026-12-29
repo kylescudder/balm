@@ -19,11 +19,11 @@
   --blocked: #b5705f;
   --neutral: #7b807c;
   --serif:
-    ui-serif, "New York", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+    ui-serif, 'New York', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
   --sans:
-    -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue",
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue',
     sans-serif;
-  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  --mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
   --page: min(100% - 48px, 1380px);
   --shadow-window:
     0 38px 90px rgba(38, 45, 40, 0.16), 0 8px 24px rgba(38, 45, 40, 0.09);
@@ -173,7 +173,7 @@ button:focus-visible {
   left: 0;
   height: 1px;
   background: var(--accent);
-  content: "";
+  content: '';
   opacity: 0;
   transform: scaleX(0.4);
   transition:
@@ -182,13 +182,13 @@ button:focus-visible {
 }
 
 .nav-links a:hover,
-.nav-links a[aria-current="page"],
+.nav-links a[aria-current='page'],
 .github-link:hover {
   color: var(--foreground);
 }
 
 .nav-links a:hover::after,
-.nav-links a[aria-current="page"]::after {
+.nav-links a[aria-current='page']::after {
   opacity: 1;
   transform: scaleX(1);
 }
@@ -299,7 +299,7 @@ h2 em {
   width: 1px;
   height: 70px;
   background: linear-gradient(transparent, var(--line-strong));
-  content: "";
+  content: '';
 }
 
 .hero-copy {
@@ -387,28 +387,42 @@ h2 em {
   animation: reveal-window 900ms 100ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
-.app-halo {
+/* The sage and clay halos. They are painted on one layer whose right edge
+   (and, in the single-column layout, left edge) is the viewport edge, so the
+   sage disk can run off the page without any box reaching past it. --edge is
+   the page gutter: (main width - hero width) / 2, measured in container units
+   so a classic scrollbar is not counted. */
+.home-page main {
+  container-type: inline-size;
+}
+
+.app-stage {
+  --edge: max(24px, (100cqw - 1380px) / 2);
+  --lead: 0px;
+}
+
+.app-stage::before {
   position: absolute;
-  border-radius: 50%;
-  filter: blur(1px);
-  opacity: 0.18;
-}
-
-.halo-sage {
+  z-index: 0;
   top: -54px;
-  right: -42px;
-  width: 280px;
-  height: 280px;
-  background: var(--accent);
-}
-
-.halo-clay {
+  right: calc(-1 * var(--edge));
   bottom: -38px;
-  left: 16%;
-  width: 190px;
-  height: 190px;
-  background: var(--blocked);
-  opacity: 0.1;
+  left: calc(-1 * var(--lead));
+  background:
+    radial-gradient(
+      circle 140px at calc(100% - var(--edge) - 98px) 140px,
+      color-mix(in srgb, var(--accent) 18%, transparent) calc(100% - 1px),
+      transparent 100%
+    ),
+    radial-gradient(
+      circle 95px at
+        calc(var(--lead) + (100% - var(--lead) - var(--edge)) * 0.16 + 95px)
+        calc(100% - 95px),
+      color-mix(in srgb, var(--blocked) 10%, transparent) calc(100% - 1px),
+      transparent 100%
+    );
+  content: '';
+  pointer-events: none;
 }
 
 .app-window {
@@ -463,7 +477,7 @@ h2 em {
 
 .app-grid {
   display: grid;
-  grid-template-columns: 150px minmax(330px, 1fr) 244px;
+  grid-template-columns: 150px minmax(250px, 1fr) minmax(210px, 244px);
   min-height: 474px;
 }
 
@@ -893,7 +907,7 @@ kbd {
   height: 6px;
   border-radius: 50%;
   background: conic-gradient(var(--accent) 0 50%, transparent 50%);
-  content: "";
+  content: '';
 }
 
 .status-glyph.waiting {
@@ -908,7 +922,7 @@ kbd {
 }
 
 .status-glyph.blocked::after {
-  content: "!";
+  content: '!';
   font-size: 8px;
   font-weight: 800;
   line-height: 1;
@@ -921,7 +935,7 @@ kbd {
 }
 
 .status-glyph.done::after {
-  content: "✓";
+  content: '✓';
   font-size: 8px;
   font-weight: 900;
   line-height: 1;
@@ -932,7 +946,7 @@ kbd {
 }
 
 .status-glyph.closed::after {
-  content: "×";
+  content: '×';
   font-size: 9px;
   font-weight: 720;
   line-height: 1;
@@ -1739,7 +1753,7 @@ kbd {
   height: 4px;
   border-radius: 3px;
   background: color-mix(in srgb, var(--accent) 30%, var(--surface));
-  content: "";
+  content: '';
 }
 
 .device-screen i,
@@ -1812,7 +1826,7 @@ kbd {
   height: 270px;
   border: 1px solid var(--line);
   border-radius: 50%;
-  content: "";
+  content: '';
 }
 
 .download-section::before {
@@ -1938,7 +1952,7 @@ kbd {
   left: 50%;
   width: 1px;
   background: var(--line);
-  content: "";
+  content: '';
 }
 
 .download-divider span {
@@ -2135,6 +2149,11 @@ footer {
     display: none;
   }
 
+  .app-stage {
+    --edge: max(24px, (100cqw - 980px) / 2);
+    --lead: var(--edge);
+  }
+
   .hero-copy {
     max-width: 680px;
     padding-bottom: 72px;
@@ -2198,6 +2217,10 @@ footer {
 @media (max-width: 800px) {
   :root {
     --page: min(100% - 30px, 680px);
+  }
+
+  .app-stage {
+    --edge: max(15px, (100cqw - 680px) / 2);
   }
 
   .nav-inner {
@@ -2410,34 +2433,6 @@ footer {
     align-items: flex-start;
     flex-direction: column;
     gap: 19px;
-  }
-
-  /* On phones, paint the halos on a viewport-sized layer without changing
-     the stage's layout width or placing any element beyond the viewport. */
-  .app-stage::before {
-    position: absolute;
-    z-index: 0;
-    top: -54px;
-    right: calc(50% - 50vw);
-    bottom: -38px;
-    left: calc(50% - 50vw);
-    background:
-      radial-gradient(
-        circle 140px at calc(100% - 113px) 140px,
-        color-mix(in srgb, var(--accent) 18%, transparent) calc(100% - 1px),
-        transparent 100%
-      ),
-      radial-gradient(
-        circle 95px at 43% calc(100% - 95px),
-        color-mix(in srgb, var(--blocked) 10%, transparent) calc(100% - 1px),
-        transparent 100%
-      );
-    content: "";
-    pointer-events: none;
-  }
-
-  .app-stage .app-halo {
-    display: none;
   }
 
   .app-window {

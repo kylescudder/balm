@@ -58,6 +58,14 @@ let package = Package(
             ],
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
+        // Test-only helpers: a fake HTTP server at the URLSession boundary and
+        // in-memory auth storage. Not a product, so the app never links it.
+        .target(
+            name: "BalmTestSupport",
+            dependencies: ["BalmAuth"],
+            path: "Tests/BalmTestSupport",
+            swiftSettings: [.swiftLanguageMode(.v6)]
+        ),
         .testTarget(
             name: "BalmModelsTests",
             dependencies: ["BalmModels"],
@@ -65,12 +73,12 @@ let package = Package(
         ),
         .testTarget(
             name: "BalmAPITests",
-            dependencies: ["BalmAPI"],
+            dependencies: ["BalmAPI", "BalmTestSupport"],
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
         .testTarget(
             name: "BalmAuthTests",
-            dependencies: ["BalmAuth"],
+            dependencies: ["BalmAuth", "BalmTestSupport"],
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
         .testTarget(
@@ -80,7 +88,7 @@ let package = Package(
         ),
         .testTarget(
             name: "BalmFeaturesTests",
-            dependencies: ["BalmFeatures"],
+            dependencies: ["BalmFeatures", "BalmTestSupport"],
             swiftSettings: [.swiftLanguageMode(.v6)]
         )
     ]
