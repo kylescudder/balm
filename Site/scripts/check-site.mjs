@@ -4,7 +4,7 @@ import { join } from 'node:path'
 
 const root = 'dist'
 for (const [path, expected] of [
-  ['index.html', '<title>Balm - a native, keyboard-driven Jira client</title>'],
+  ['index.html', '<title>Balm — Jira, with room to think</title>'],
   ['privacy/index.html', '<title>Privacy Policy - Balm</title>'],
   ['terms/index.html', '<title>Terms of Use - Balm</title>'],
   ['support/index.html', '<title>Support - Balm</title>']
